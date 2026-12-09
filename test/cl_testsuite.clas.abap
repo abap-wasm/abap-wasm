@@ -1,20 +1,5 @@
 CLASS cl_testsuite DEFINITION PUBLIC CREATE PUBLIC.
   PUBLIC SECTION.
-    CLASS-METHODS run
-      IMPORTING
-        iv_folder      TYPE string
-      RETURNING
-        VALUE(ro_html) TYPE REF TO cl_result
-      RAISING
-        zcx_wasm.
-
-  PRIVATE SECTION.
-    TYPES: BEGIN OF ty_file,
-             filename TYPE string,
-             hex      TYPE xstring,
-           END OF ty_file.
-    TYPES ty_files TYPE STANDARD TABLE OF ty_file WITH DEFAULT KEY.
-
     TYPES: BEGIN OF ty_type_value,
              type  TYPE string,
              value TYPE string,
@@ -33,6 +18,21 @@ CLASS cl_testsuite DEFINITION PUBLIC CREATE PUBLIC.
              expected TYPE STANDARD TABLE OF ty_type_value WITH DEFAULT KEY,
              as       TYPE string,
            END OF ty_json_commands.
+
+    CLASS-METHODS run
+      IMPORTING
+        iv_folder      TYPE string
+      RETURNING
+        VALUE(ro_html) TYPE REF TO cl_result
+      RAISING
+        zcx_wasm.
+
+  PRIVATE SECTION.
+    TYPES: BEGIN OF ty_file,
+             filename TYPE string,
+             hex      TYPE xstring,
+           END OF ty_file.
+    TYPES ty_files TYPE STANDARD TABLE OF ty_file WITH DEFAULT KEY.
 
     TYPES: BEGIN OF ty_json,
              source_filename TYPE string,
