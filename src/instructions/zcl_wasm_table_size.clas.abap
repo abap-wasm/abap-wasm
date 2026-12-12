@@ -21,8 +21,7 @@ CLASS zcl_wasm_table_size IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD parse.
-    ri_instruction = NEW zcl_wasm_table_size(
-      iv_tableidx = io_body->shift_u32( ) ).
+    ri_instruction = NEW zcl_wasm_table_size( io_body->shift_u32( ) ).
   ENDMETHOD.
 
   METHOD zif_wasm_instruction~execute.

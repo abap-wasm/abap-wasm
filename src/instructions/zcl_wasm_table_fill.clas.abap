@@ -21,8 +21,7 @@ CLASS zcl_wasm_table_fill IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD parse.
-    ri_instruction = NEW zcl_wasm_table_fill(
-      iv_tableidx = io_body->shift_u32( ) ).
+    ri_instruction = NEW zcl_wasm_table_fill( io_body->shift_u32( ) ).
   ENDMETHOD.
 
   METHOD zif_wasm_instruction~execute.
