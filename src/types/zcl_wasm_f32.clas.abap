@@ -154,85 +154,103 @@ CLASS zcl_wasm_f32 IMPLEMENTATION.
 * https://en.wikipedia.org/wiki/Single-precision_floating-point_format
 * https://webassembly.github.io/spec/core/exec/numerics.html#rounding
 
-    DATA lv_fraction TYPE f.
-    DATA lv_integer  TYPE i.
-    DATA lv_bit      TYPE c LENGTH 1.
-    DATA lv_hex1     TYPE x LENGTH 1.
-    DATA lv_exponent TYPE i.
+    DATA lv_abs       TYPE f.
+    DATA lv_normalized TYPE f.
+    DATA lv_fraction  TYPE f.
+    DATA lv_scaled    TYPE f.
+    DATA lv_mantissa  TYPE i.
+    DATA lv_unbiased  TYPE i.
+    DATA lv_exponent  TYPE i.
+    DATA lv_guard     TYPE i.
+    DATA lv_offset    TYPE i.
+    DATA lv_bit       TYPE c LENGTH 1.
+    DATA lv_expbyte   TYPE x LENGTH 1.
 
-    DATA lv_integer_bits  TYPE string.
-    DATA lv_fraction_bits TYPE string.
+    CLEAR rv_hex.
 
-    CASE mv_value.
-      WHEN 0.
-        rv_hex = '00000000'.
-      WHEN OTHERS.
-        lv_integer = trunc( abs( mv_value ) ).
-        IF lv_integer = 0.
-          lv_integer_bits = '0'.
-        ELSE.
-          WHILE lv_integer > 0.
-            lv_bit = lv_integer MOD 2.
-            lv_integer = lv_integer DIV 2.
-            lv_integer_bits = lv_bit && lv_integer_bits.
-          ENDWHILE.
+    IF NOT ( mv_value > 0 OR mv_value < 0 OR mv_value = 0 ).
+      rv_hex = '7FC00000'.
+      RETURN.
+    ENDIF.
+
+    IF mv_value < 0.
+      SET BIT 1 OF rv_hex TO 1.
+    ENDIF.
+
+    lv_abs = abs( mv_value ).
+    IF lv_abs = 0.
+      RETURN.
+    ENDIF.
+
+    lv_normalized = lv_abs.
+    WHILE lv_normalized >= 2 AND lv_unbiased <= 127.
+      lv_normalized = lv_normalized / 2.
+      lv_unbiased = lv_unbiased + 1.
+    ENDWHILE.
+    WHILE lv_normalized < 1 AND lv_unbiased > -150.
+      lv_normalized = lv_normalized * 2.
+      lv_unbiased = lv_unbiased - 1.
+    ENDWHILE.
+
+    IF lv_unbiased > 127.
+      lv_exponent = 255.
+    ELSEIF lv_unbiased <= -127.
+* Subnormal values are represented in units of 2^-149.
+      lv_scaled = lv_abs.
+      DO 149 TIMES.
+        lv_scaled = lv_scaled * 2.
+      ENDDO.
+      lv_mantissa = trunc( lv_scaled ).
+      lv_fraction = lv_scaled - lv_mantissa.
+      IF lv_fraction > '0.5' OR ( lv_fraction = '0.5' AND lv_mantissa MOD 2 = 1 ).
+        lv_mantissa = lv_mantissa + 1.
+      ENDIF.
+      IF lv_mantissa >= 8388608.
+        lv_exponent = 1.
+        lv_mantissa = 0.
+      ENDIF.
+    ELSE.
+* Normalize to [1, 2), then round the significand to 23 fraction bits.
+      lv_fraction = lv_normalized - 1.
+      DO 23 TIMES.
+        lv_fraction = lv_fraction * 2.
+        lv_mantissa = lv_mantissa * 2.
+        IF lv_fraction >= 1.
+          lv_mantissa = lv_mantissa + 1.
+          lv_fraction = lv_fraction - 1.
         ENDIF.
+      ENDDO.
+      lv_fraction = lv_fraction * 2.
+      IF lv_fraction >= 1.
+        lv_guard = 1.
+        lv_fraction = lv_fraction - 1.
+      ENDIF.
+      IF lv_guard = 1 AND ( lv_fraction > 0 OR lv_mantissa MOD 2 = 1 ).
+        lv_mantissa = lv_mantissa + 1.
+      ENDIF.
+      lv_exponent = lv_unbiased + 127.
+      IF lv_mantissa >= 8388608.
+        lv_mantissa = 0.
+        lv_exponent = lv_exponent + 1.
+      ENDIF.
+      IF lv_exponent >= 255.
+        lv_exponent = 255.
+        lv_mantissa = 0.
+      ENDIF.
+    ENDIF.
 
-        lv_fraction = frac( mv_value ).
-        WHILE lv_fraction > 0 AND strlen( lv_fraction_bits ) < 23.
-          lv_fraction = lv_fraction * 2.
-          IF lv_fraction >= 1.
-            lv_fraction = lv_fraction - 1.
-            lv_fraction_bits = lv_fraction_bits && '1'.
-          ELSE.
-            lv_fraction_bits = lv_fraction_bits && '0'.
-          ENDIF.
-        ENDWHILE.
-        IF lv_fraction_bits = ''.
-          lv_fraction_bits = '0'.
-        ENDIF.
-*        WRITE: / 'fraction bits:', lv_fraction_bits.
-
-* todo, moving decimal point to the right for lower numbers
-        IF lv_integer_bits <> '0'.
-          lv_exponent = 127 + strlen( lv_integer_bits ) - 1.
-        ELSE.
-          FIND FIRST OCCURRENCE OF '1' IN lv_fraction_bits MATCH OFFSET lv_exponent.
-          lv_exponent = lv_exponent + 1.
-          lv_fraction_bits = lv_fraction_bits+lv_exponent.
-          lv_exponent = 127 - lv_exponent.
-*          WRITE: / 'fraction bits, adjusted:', lv_fraction_bits.
-        ENDIF.
-        IF lv_exponent > 255.
-          RAISE EXCEPTION TYPE zcx_wasm EXPORTING text = |exponent too large: { lv_exponent }|.
-        ENDIF.
-*        WRITE: / 'exponent:', lv_exponent.
-        lv_hex1 = lv_exponent.
-
-        lv_fraction_bits = lv_integer_bits+1 && lv_fraction_bits.
-
-        IF mv_value < 0.
-          SET BIT 1 OF rv_hex TO 1.
-        ENDIF.
-
-        DO 8 TIMES.
-          GET BIT sy-index OF lv_hex1 INTO lv_bit.
-          DATA(lv_offset) = sy-index + 1.
-          SET BIT lv_offset OF rv_hex TO lv_bit.
-        ENDDO.
-
-        IF strlen( lv_fraction_bits ) > 23.
-          lv_fraction_bits = lv_fraction_bits(23).
-        ENDIF.
-        DO strlen( lv_fraction_bits ) TIMES.
-          lv_offset = sy-index - 1.
-          lv_bit = lv_fraction_bits+lv_offset(1).
-          lv_offset = sy-index + 9.
-          SET BIT lv_offset OF rv_hex TO lv_bit.
-        ENDDO.
-
-*        RAISE EXCEPTION TYPE zcx_wasm EXPORTING text = |todo: zcl_wasm_f32, to_hex, { mv_value STYLE = SCIENTIFIC }| ).
-    ENDCASE.
+    lv_expbyte = lv_exponent.
+    DO 8 TIMES.
+      GET BIT sy-index OF lv_expbyte INTO lv_bit.
+      lv_offset = sy-index + 1.
+      SET BIT lv_offset OF rv_hex TO lv_bit.
+    ENDDO.
+    DO 23 TIMES.
+      lv_bit = lv_mantissa MOD 2.
+      lv_mantissa = lv_mantissa DIV 2.
+      lv_offset = 33 - sy-index.
+      SET BIT lv_offset OF rv_hex TO lv_bit.
+    ENDDO.
 
   ENDMETHOD.
 

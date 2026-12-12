@@ -374,6 +374,9 @@ CLASS ZCL_WASM_BINARY_STREAM IMPLEMENTATION.
         lv_val = lv_val - lc_128.
         rv_int = rv_int + lv_val * lv_shift.
       ELSE.
+        IF sy-index = 5 AND lv_val > 15.
+          RAISE EXCEPTION TYPE zcx_wasm EXPORTING text = 'integer too large'.
+        ENDIF.
         rv_int = rv_int + lv_val * lv_shift.
         RETURN.
       ENDIF.

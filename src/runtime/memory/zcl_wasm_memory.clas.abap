@@ -68,7 +68,7 @@ CLASS zcl_wasm_memory DEFINITION
     METHODS table_grow
       IMPORTING
         iv_tableidx TYPE i
-        iv_count    TYPE i
+        iv_count    TYPE int8
         ii_value    TYPE REF TO zif_wasm_value
       RAISING
         zcx_wasm.
@@ -77,7 +77,7 @@ CLASS zcl_wasm_memory DEFINITION
       IMPORTING
         iv_tableidx   TYPE i
       RETURNING
-        VALUE(rv_max) TYPE i
+        VALUE(rv_max) TYPE int8
       RAISING
         zcx_wasm.
 
