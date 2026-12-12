@@ -42,8 +42,8 @@ INTERFACE zif_wasm_types PUBLIC.
       END OF c_limit.
 
   TYPES: BEGIN OF ty_limit,
-             min TYPE i,
-             max TYPE i,
+             min TYPE int8,
+             max TYPE int8,
            END OF ty_limit.
 
   TYPES: BEGIN OF ty_import,

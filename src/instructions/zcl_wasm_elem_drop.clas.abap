@@ -22,8 +22,7 @@ CLASS zcl_wasm_elem_drop IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD parse.
-    ri_instruction = NEW zcl_wasm_elem_drop(
-      iv_elemidx = io_body->shift_u32( ) ).
+    ri_instruction = NEW zcl_wasm_elem_drop( io_body->shift_u32( ) ).
   ENDMETHOD.
 
   METHOD zif_wasm_instruction~execute.

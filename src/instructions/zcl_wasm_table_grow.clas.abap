@@ -21,8 +21,7 @@ CLASS zcl_wasm_table_grow IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD parse.
-    ri_instruction = NEW zcl_wasm_table_grow(
-      iv_tableidx = io_body->shift_u32( ) ).
+    ri_instruction = NEW zcl_wasm_table_grow( io_body->shift_u32( ) ).
   ENDMETHOD.
 
   METHOD zif_wasm_instruction~execute.
@@ -39,7 +38,7 @@ CLASS zcl_wasm_table_grow IMPLEMENTATION.
     ELSE.
       io_memory->table_grow(
         iv_tableidx = CONV #( mv_tableidx )
-        iv_count    = lv_n
+        iv_count    = CONV int8( lv_n )
         ii_value    = lv_val ).
       io_memory->mi_stack->push( zcl_wasm_i32=>from_signed( lv_sz ) ).
     ENDIF.
