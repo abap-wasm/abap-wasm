@@ -8,7 +8,7 @@ CLASS ltcl_test DEFINITION FOR TESTING DURATION MEDIUM RISK LEVEL HARMLESS.
 
     METHODS add_two FOR TESTING RAISING cx_static_check.
     METHODS fibonacci FOR TESTING RAISING cx_static_check.
-    METHODS factorial FOR TESTING RAISING cx_static_check.
+    METHODS execute_factorial FOR TESTING RAISING cx_static_check.
     METHODS malloc1 FOR TESTING RAISING cx_static_check.
     METHODS malloc2 FOR TESTING RAISING cx_static_check.
 
@@ -75,7 +75,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD factorial.
+  METHOD execute_factorial.
 
     DATA lt_values TYPE zif_wasm_value=>ty_values.
 
